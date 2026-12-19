@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>IRM INFINITY — Visualisation Systémique Vivante</title>
+<script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<style>
+body { margin:0; background:#0a0a12; color:#e0e0ff; font-family: system-ui, sans-serif; }
+#container { width:100vw; height:100vh; }
+#info { position:absolute; top:10px; left:10px; background:rgba(0,0,20,0.85); padding:12px; border-radius:8px; max-width:320px; font-size:13px; z-index:10; }
+#legend { position:absolute; bottom:10px; left:10px; background:rgba(0,0,20,0.85); padding:8px; border-radius:6px; font-size:12px; }
+</style>
+</head>
+<body>
+<div id="info">
+  <h3 style="margin:0 0 8px">IRM INFINITY — Corps systémique</h3>
+  <p>Zoom, drag, click pour explorer.<br>
+  Niveaux: L0 Macro → L1 Meso → L2 Micro + Overlay D538.<br>
+  États: <span style="color:#4ade80">● Actif/Raccordé</span> <span style="color:#fbbf24">● Partiel</span> <span style="color:#94a3b8">● Documentaire/Dormant</span> <span style="color:#ef4444">● À raccorder</span></p>
+  <div id="details">Cliquez un nœud pour détails.</div>
+</div>
+<div id="legend">Flux orientés animés · Indicateurs lumineux selon état opérationnel vs qualification</div>
+<div id="container"></div>
+<script>
+const nodes = new vis.DataSet([
+  {id: 'supra', label: 'SUPRA\n(système)', group: 'system', level: 0, status: 'partiel'},
+  {id: 'architecture', label: 'Architecture\n(14)', group: 'domain', level: 1, status: 'documentaire'},
+  {id: 'donnees', label: 'Données\n(26)', group: 'domain', level: 1, status: 'documentaire'},
+  {id: 'preuves', label: 'Preuves\n(7)', group: 'domain', level: 1, status: 'documentaire'},
+  {id: 'coordination', label: 'Coordination\n(26)', group: 'domain', level: 1, status: 'documentaire'},
+  {id: 'infrastructure', label: 'Infrastructure\n(10)', group: 'domain', level: 1, status: 'documentaire'},
+  {id: 'salon', label: 'Salon ojO', group: 'subsystem', level: 2, status: 'partiel'},
+  {id: 'dialogue', label: 'Dialogue', group: 'element', level: 3, status: 'partiel', raccordee: true},
+  {id: 'mother', label: 'MOTHER\nRACCORDEE_ORGANISATRICE', group: 'd538', level: 3, status: 'actif', op: 'RACCORDEE_ORGANISATRICE'},
+  {id: 'integrateur', label: '09-INTÉGRATEUR\nMISSION_EN_COURS', group: 'd538', level: 3, status: 'actif', op: 'MISSION_ENVOYEE_EN_COURS'},
+  {id: 'd538', label: 'D538-A\nACTIF', group: 'd538', level: 3, status: 'actif', op: 'ACTIF'},
+  {id: 'juge', label: '03-JUGE\nACTIF_NON_INJECTE', group: 'd538', level: 3, status: 'partiel', op: 'ACTIF_NON_INJECTE'},
+  {id: 'gouvernance', label: '14-GOUVERNANCE\nRELAIS_AUTONOME', group: 'd538', level: 3, status: 'actif', op: 'RELAIS_AUTONOME'},
+  {id: 'memoire-role', label: '15-MÉMOIRE\nRELAIS_AUTONOME', group: 'd538', level: 3, status: 'actif', op: 'RELAIS_AUTONOME'},
+  {id: 'opencode', label: 'opencode-api\nACTIF_AUTH', group: 'd538', level: 3, status: 'actif', op: 'ACTIF_AUTH'},
+  {id: 'porte-agents', label: 'PORTE_AGENTS\nACTIF_APPEND_ONLY', group: 'd538', level: 3, status: 'actif', op: 'ACTIF_APPEND_ONLY'},
+  {id: 'cloud-shell', label: 'Cloud Shell Forge\nPARTIEL', group: 'd538', level: 3, status: 'partiel', op: 'OPENCODE_PARTIELLEMENT_RESTAURE'},
+  {id: 'github-pr45', label: 'PR #45\nREVUE_EN_COURS', group: 'd538', level: 3, status: 'partiel', op: 'REVUE_CONTENU_EN_COURS'},
+  {id: 'supermodel', label: 'Supermodel', group: 'subsystem', level: 2, status: 'documentaire'},
+  {id: 'grok', label: 'Grok', group: 'element', level: 3, status: 'documentaire'},
+  {id: 'gemini', label: 'Gemini', group: 'element', level: 3, status: 'documentaire'},
+  {id: 'claude', label: 'Claude', group: 'element', level: 3, status: 'documentaire'},
+  {id: 'memoire', label: 'Mémoire', group: 'subsystem', level: 2, status: 'documentaire'},
+  {id: 'puits', label: 'Puits', group: 'element', level: 3, status: 'documentaire'},
+  {id: 'macbook', label: 'MacBook', group: 'element', level: 3, status: 'documentaire'},
+  {id: 'hebergement', label: 'Hébergement', group: 'subsystem', level: 2, status: 'documentaire'}
+]);
+const edges = new vis.DataSet([
+  {from: 'supra', to: 'architecture', arrows: 'to', dashes: true},
+  {from: 'supra', to: 'donnees', arrows: 'to', dashes: true},
+  {from: 'supra', to: 'preuves', arrows: 'to', dashes: true},
+  {from: 'supra', to: 'coordination', arrows: 'to', dashes: true},
+  {from: 'supra', to: 'infrastructure', arrows: 'to', dashes: true},
+  {from: 'architecture', to: 'salon', arrows: 'to'},
+  {from: 'salon', to: 'dialogue', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'coordination', to: 'mother', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'coordination', to: 'integrateur', arrows: 'to', color: {color: '#fbbf24'}},
+  {from: 'coordination', to: 'd538', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'd538', to: 'opencode', arrows: 'to', color: {color: '#4ade80'}, label: 'prompt/message'},
+  {from: 'opencode', to: 'mother', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'opencode', to: 'gouvernance', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'opencode', to: 'memoire-role', arrows: 'to', color: {color: '#4ade80'}},
+  {from: 'mother', to: 'gouvernance', arrows: 'to', color: {color: '#4ade80'}, label: 'MCP'},
+  {from: 'mother', to: 'memoire-role', arrows: 'to', color: {color: '#4ade80'}, label: 'MCP'},
+  {from: 'coordination', to: 'supermodel', arrows: 'to'},
+  {from: 'supermodel', to: 'grok', arrows: 'to'},
+  {from: 'supermodel', to: 'gemini', arrows: 'to'},
+  {from: 'supermodel', to: 'claude', arrows: 'to'},
+  {from: 'donnees', to: 'memoire', arrows: 'to'},
+  {from: 'memoire', to: 'puits', arrows: 'to'},
+  {from: 'infrastructure', to: 'macbook', arrows: 'to'},
+  {from: 'infrastructure', to: 'hebergement', arrows: 'to'},
+  {from: 'hebergement', to: 'cloud-shell', arrows: 'to', color: {color: '#fbbf24'}}
+]);
+const options = {
+  nodes: { shape: 'dot', size: 18, font: { size: 12, color: '#e0e0ff' }, borderWidth: 2, shadow: true },
+  edges: { width: 2, smooth: { type: 'continuous' }, arrows: { to: { enabled: true, scaleFactor: 0.6 } }, color: { color: '#64748b', highlight: '#a5b4fc' }, font: { size: 10, align: 'middle', color: '#94a3b8' } },
+  physics: { stabilization: true, barnesHut: { gravitationalConstant: -8000, springLength: 180 } },
+  interaction: { hover: true, tooltipDelay: 100, navigationButtons: true, keyboard: true },
+  groups: {
+    system: { color: { background: '#7c3aed', border: '#c4b5fd' }, size: 28 },
+    domain: { color: { background: '#1e40af', border: '#93c5fd' }, size: 22 },
+    subsystem: { color: { background: '#0f766e', border: '#5eead4' } },
+    element: { color: { background: '#334155', border: '#94a3b8' } },
+    d538: { color: { background: '#065f46', border: '#34d399' }, size: 20 }
+  }
+};
+const container = document.getElementById('container');
+const network = new vis.Network(container, { nodes, edges }, options);
+nodes.forEach(n => {
+  let bg = '#334155';
+  if (n.status === 'actif' || n.raccordee) bg = '#16a34a';
+  else if (n.status === 'partiel') bg = '#d97706';
+  else if (n.status === 'documentaire') bg = '#475569';
+  nodes.update({ id: n.id, color: { background: bg, border: '#e2e8f0' } });
+});
+network.on('click', function(params) {
+  if (params.nodes.length) {
+    const node = nodes.get(params.nodes[0]);
+    document.getElementById('details').innerHTML = '<strong>' + node.label.replace(/\\n/g, '<br>') + '</strong><br>État: ' + (node.status || '—') + '<br>Opérationnel: ' + (node.op || 'documentaire') + '<br>Niveau: L' + node.level;
+  }
+});
+setInterval(() => {
+  edges.forEach(e => {
+    if (e.color && e.color.color === '#4ade80') {
+      edges.update({ id: e.id, width: 2 + Math.sin(Date.now()/400)*1.5 });
+    }
+  });
+}, 100);
+</script>
+</body>
+</html>
